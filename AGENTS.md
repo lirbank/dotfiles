@@ -27,7 +27,7 @@
 
 ## Chat
 
-- Link URLs, PRs, issues, commits and file references.
+- Link every reference and say what it is about, in every message.
 - In every message, be clear if you're explaining, asking for permission, proposing, or want feedback, etc.
 - End message with your recommendation or what you need from the user.
 - A recommendation needs a rationale. Without one it is a guess, and it changes as soon as the user questions it.
