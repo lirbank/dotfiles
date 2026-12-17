@@ -146,7 +146,4 @@ for (const [source, destination] of files) {
 
 prompter?.rl.close();
 
-// The computer name belongs to this Mac, so a trial installation into another directory skips the check.
-if (process.argv[2] === undefined && process.exitCode === undefined) {
-  checkComputerName();
-}
+if (process.exitCode === undefined) checkComputerName();
