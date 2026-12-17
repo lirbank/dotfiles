@@ -28,3 +28,6 @@ pnpm self-update
 npm install --global --allow-scripts=workerd cf@latest
 brew update
 brew upgrade --yes
+# gh exits 0 with a warning when the extension is already installed.
+gh extension install github/gh-stack
+gh extension upgrade gh-stack
