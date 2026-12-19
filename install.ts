@@ -84,11 +84,11 @@ if (process.argv.length > 3) {
 const sourceRoot = dirname(fileURLToPath(import.meta.url));
 const destinationRoot = resolve(process.argv[2] ?? homedir());
 
-type Resolution = "target" | "source";
+type Resolution = "overwrite" | "keep";
 
 const choices: Partial<Record<string, Resolution>> = {
-  t: "target",
-  s: "source",
+  o: "overwrite",
+  k: "keep",
 };
 
 type Prompter = {
@@ -124,12 +124,12 @@ function readKey(): Promise<string | null> {
   });
 }
 
-/** Ask how to resolve a file that differs. Keys other than t and s are ignored. Null means abort. */
+/** Ask how to resolve a file that differs. Keys other than o and k are ignored. Null means abort. */
 async function ask(): Promise<Resolution | null> {
   const tty = process.stdin.isTTY;
   // Raw mode goes on before the prompt so an early keypress is neither echoed nor held back by the terminal.
   if (tty) process.stdin.setRawMode(true);
-  process.stdout.write("Write [t]arget or [s]ource? ");
+  process.stdout.write("[O]verwrite or [k]eep? ");
   while (true) {
     const answer = await (tty ? readKey() : readLine());
     const resolution =
@@ -141,7 +141,7 @@ async function ask(): Promise<Resolution | null> {
   }
 }
 
-/** Print a unified diff from the installed text to the repository copy, so it reads as what writing the target changes. */
+/** Print a unified diff from the installed text to the repository copy, so it reads as what overwriting changes. */
 function showDiff(
   sourcePath: string,
   installedText: string,
@@ -187,14 +187,14 @@ for (const [source, destination] of files) {
     break;
   }
 
-  if (resolution === "target") {
-    if (isSettings) installSettings(sourcePath, target);
-    else copyFileSync(sourcePath, target);
-    console.log(`Wrote ${target}`);
-  } else {
-    writeFileSync(sourcePath, installedText);
-    console.log(`Wrote ${source}`);
+  if (resolution === "keep") {
+    console.log(`Kept ${target}`);
+    continue;
   }
+
+  if (isSettings) installSettings(sourcePath, target);
+  else copyFileSync(sourcePath, target);
+  console.log(`Wrote ${target}`);
 }
 
 prompter?.rl.close();

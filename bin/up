@@ -1,36 +1,14 @@
 #!/bin/sh
-# Upgrade the tools installed outside of package.json.
-# This script only upgrades. It does not install a missing tool, so on a new Mac
-# every tool it calls has to be installed by hand first. Something we should fix.
+# Install the dotfiles from GitHub, then upgrade the tools.
 set -eu
 
-# Replace this script with the latest from GitHub and rerun it if it changed.
-# The download is pinned to the commit that main points at, because the
-# raw.githubusercontent.com URL for a branch is cached for five minutes.
-self=$0
-commit=$(git ls-remote https://github.com/lirbank/dotfiles refs/heads/main | cut -f1)
-if [ -z "$commit" ]; then
-  echo "up: could not resolve the latest commit of main" >&2
-  exit 1
-fi
-latest=$(mktemp "$self.XXXXXX")
-trap 'rm -f "$latest"' EXIT
-curl -fsSL "https://raw.githubusercontent.com/lirbank/dotfiles/$commit/bin/up" -o "$latest"
-if ! cmp -s "$latest" "$self"; then
-  chmod +x "$latest"
-  mv "$latest" "$self"
-  echo "up: updated itself, restarting"
-  exec "$self" "$@"
-fi
-
-bun upgrade
-claude update
-codex update
-pnpm self-update
-npm install --global --allow-scripts=workerd cf@latest
-brew update
-brew upgrade --yes
-# gh itself is installed with Homebrew, so brew upgrade above keeps it current.
-# gh exits 0 with a warning when the extension is already installed.
-gh extension install github/gh-stack
-gh extension upgrade gh-stack
+# install.ts overwrites this script while it runs. The braces make the shell read
+# all of it first, and the exit stops the shell from reading the new version.
+{
+  copy=$(mktemp -d)
+  trap 'rm -rf "$copy"' EXIT
+  git clone --quiet --depth 1 https://github.com/lirbank/dotfiles "$copy"
+  "$copy/install.ts"
+  "$copy/upgrade.sh"
+  exit
+}
