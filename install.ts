@@ -141,16 +141,16 @@ async function ask(): Promise<Resolution | null> {
   }
 }
 
-/** Print a unified diff from the repository copy to the installed text. */
+/** Print a unified diff from the installed text to the repository copy, so it reads as what writing the target changes. */
 function showDiff(
   sourcePath: string,
   installedText: string,
   source: string,
   target: string,
 ) {
-  const labels = ["-L", `repo: ${source}`, "-L", `installed: ${target}`];
+  const labels = ["-L", `installed: ${target}`, "-L", `repo: ${source}`];
   // The "-" makes diff read the installed text from stdin.
-  spawnSync("diff", ["-u", ...labels, sourcePath, "-"], {
+  spawnSync("diff", ["-u", ...labels, "-", sourcePath], {
     input: installedText,
     stdio: ["pipe", "inherit", "inherit"],
   });
