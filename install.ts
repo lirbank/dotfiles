@@ -1,7 +1,13 @@
 #!/usr/bin/env node
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { createInterface, type Interface } from "node:readline/promises";
@@ -36,6 +42,40 @@ const files: readonly (readonly [string, string])[] = [
   ],
   ["codex/skills/wrap-up/SKILL.md", ".codex/skills/wrap-up/SKILL.md"],
 ];
+
+const settingsFile = "claude/settings.json";
+
+/** Top-level settings that tools write on their own. They stay out of the repository. */
+const ignoredSettings = ["enabledPlugins", "extraKnownMarketplaces", "hooks"];
+
+/** Format settings with sorted keys, so two files that differ only in key order give the same text. */
+function formatSettings(settings: object) {
+  function sortKeys(_key: string, value: unknown) {
+    if (value === null || typeof value !== "object" || Array.isArray(value)) {
+      return value;
+    }
+    const entries = Object.entries(value);
+    return Object.fromEntries(entries.sort(([a], [b]) => a.localeCompare(b)));
+  }
+  return `${JSON.stringify(settings, sortKeys, 2)}\n`;
+}
+
+/** Read the text to compare. Settings are formatted and leave out the ignored settings. */
+function readText(path: string, isSettings: boolean) {
+  const text = readFileSync(path, "utf8");
+  if (!isSettings) return text;
+  const settings = JSON.parse(text);
+  for (const key of ignoredSettings) delete settings[key];
+  return formatSettings(settings);
+}
+
+/** Install the repository settings, keeping the ignored settings that are already installed. */
+function installSettings(sourcePath: string, target: string) {
+  const settings = JSON.parse(readFileSync(sourcePath, "utf8"));
+  const installed = JSON.parse(readFileSync(target, "utf8"));
+  for (const key of ignoredSettings) settings[key] = installed[key];
+  writeFileSync(target, formatSettings(settings));
+}
 
 if (process.argv.length > 3) {
   throw new Error("Usage: ./install.ts [destination-directory]");
@@ -101,10 +141,19 @@ async function ask(): Promise<Resolution | null> {
   }
 }
 
-/** Print a unified diff from the repository copy to the installed copy. */
-function showDiff(source: string, target: string, sourceLabel: string) {
-  const labels = ["-L", `repo: ${sourceLabel}`, "-L", `installed: ${target}`];
-  spawnSync("diff", ["-u", ...labels, source, target], { stdio: "inherit" });
+/** Print a unified diff from the repository copy to the installed text. */
+function showDiff(
+  sourcePath: string,
+  installedText: string,
+  source: string,
+  target: string,
+) {
+  const labels = ["-L", `repo: ${source}`, "-L", `installed: ${target}`];
+  // The "-" makes diff read the installed text from stdin.
+  spawnSync("diff", ["-u", ...labels, sourcePath, "-"], {
+    input: installedText,
+    stdio: ["pipe", "inherit", "inherit"],
+  });
 }
 
 for (const [source, destination] of files) {
@@ -118,13 +167,16 @@ for (const [source, destination] of files) {
     continue;
   }
 
-  if (readFileSync(sourcePath).equals(readFileSync(target))) {
+  const isSettings = source === settingsFile;
+  const installedText = readText(target, isSettings);
+
+  if (readText(sourcePath, isSettings) === installedText) {
     console.log(`Unchanged ${source}`);
     continue;
   }
 
   console.log(`\n${source} differs from ${target}`);
-  showDiff(sourcePath, target, source);
+  showDiff(sourcePath, installedText, source, target);
   const resolution = await ask();
 
   if (resolution === null) {
@@ -136,10 +188,11 @@ for (const [source, destination] of files) {
   }
 
   if (resolution === "target") {
-    copyFileSync(sourcePath, target);
+    if (isSettings) installSettings(sourcePath, target);
+    else copyFileSync(sourcePath, target);
     console.log(`Wrote ${target}`);
   } else {
-    copyFileSync(target, sourcePath);
+    writeFileSync(sourcePath, installedText);
     console.log(`Wrote ${source}`);
   }
 }
