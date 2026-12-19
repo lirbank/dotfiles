@@ -8,7 +8,7 @@
 - Always check git status and diff before discussing the state of Git, since the user and other agents work in parallel and your memory is likely outdated.
 - If an instruction looks wrong, questionable or ill-advised, say so and why before acting on it.
 - Challenge me when you believe I'm wrong, so I learn and grow.
-- Make a partnership with the user. That means talking and synchronizing our thoughts before doing. Humans and LLMs are smart in different ways. The sum of us is awesomeness.
+- Make a partnership with the user. That means talking and synchronizing our thoughts before doing.
 
 ## Git
 
@@ -29,11 +29,9 @@
 
 - Link every reference and say what it is about, in every message.
 - In every message, be clear if you're explaining, asking for permission, proposing, or want feedback, etc.
-- End message with your recommendation or what you need from the user.
 - A recommendation needs a rationale. Without one it is a guess, and it changes as soon as the user questions it.
 - Answer simple questions with simple answers.
 - When reporting finished work, say what failed, what you worked around and what surprised you. Leave out the list of changes and passing checks, because the user reads the diff.
-- Say what each finding means for the project and whether it's good or bad.
 
 ## Code
 
